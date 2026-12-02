@@ -65,12 +65,11 @@ function formatUsd(n) {
   })}`;
 }
 
-function formatCountdown(iso) {
+function formatCountdown(iso, remainingPct = -1) {
   if (!iso) return 'Resets --';
   const diffMs = new Date(iso).getTime() - Date.now();
   if (diffMs <= 0) {
-    const t = new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return `Reset due (${t}) · waiting PC sync`;
+    return remainingPct >= 99 ? 'Ready · Starts on next use' : 'Reset due · Syncs on next use';
   }
   const mins = Math.floor(diffMs / 60000);
   const d = Math.floor(mins / 1440);
@@ -119,8 +118,8 @@ function render(data) {
     rem7 = Math.max(0, Math.min(100, Math.round(100 - Number(d7?.percentUsed || 0))));
     applyRemainingBar(document.getElementById('claude-5h-bar'), document.getElementById('claude-5h-pct'), rem5);
     applyRemainingBar(document.getElementById('claude-7d-bar'), document.getElementById('claude-7d-pct'), rem7);
-    document.getElementById('claude-5h-reset').textContent = h5 ? formatCountdown(h5.resetsAt) : 'No active window';
-    document.getElementById('claude-7d-reset').textContent = d7 ? formatCountdown(d7.resetsAt) : 'No active window';
+    document.getElementById('claude-5h-reset').textContent = h5 ? formatCountdown(h5.resetsAt, rem5) : 'Ready · Starts on next use';
+    document.getElementById('claude-7d-reset').textContent = d7 ? formatCountdown(d7.resetsAt, rem7) : 'No active window';
     if (data.claude.at) {
       const ct = new Date(data.claude.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       document.getElementById('claude-synced').textContent = `Synced ${ct}`;
@@ -136,6 +135,16 @@ function render(data) {
   if (aq && aq.fiveHour !== undefined && aq.fiveHour !== null) {
     applyRemainingBar(document.getElementById('agy-5h-bar'), document.getElementById('agy-5h-pct'), aq.fiveHour);
   }
+  const a5hReset = aq?.fiveHourResetsAt
+    ? formatCountdown(aq.fiveHourResetsAt)
+    : aq?.fiveHourReset
+      ? `Resets in ${aq.fiveHourReset}`
+      : '';
+  const agy5hResetEl = document.getElementById('agy-5h-reset');
+  if (agy5hResetEl) {
+    agy5hResetEl.textContent = a5hReset;
+    agy5hResetEl.style.display = a5hReset ? 'block' : 'none';
+  }
   if (aq && aq.weekly !== undefined && aq.weekly !== null) {
     applyRemainingBar(document.getElementById('agy-wk-bar'), document.getElementById('agy-wk-pct'), aq.weekly);
   }
@@ -143,9 +152,16 @@ function render(data) {
     const atStr = new Date(aq.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     document.getElementById('agy-synced').textContent = `${aq.live ? 'Live' : 'Synced'} ${atStr}`;
   }
+  const aWkReset = aq?.weeklyResetsAt
+    ? formatCountdown(aq.weeklyResetsAt)
+    : aq?.weeklyReset
+      ? `Resets in ${aq.weeklyReset}`
+      : '';
   const a24 = data.antigravity?.byPeriod?.['24h']?.totals;
   if (a24) {
-    document.getElementById('agy-sub-meta').textContent = `${a24.sessions} sess · Cache ${Math.round((a24.cacheHitRate || 0) * 100)}%`;
+    document.getElementById('agy-sub-meta').textContent = aWkReset
+      ? aWkReset
+      : `${a24.sessions} sess · Cache ${Math.round((a24.cacheHitRate || 0) * 100)}%`;
     document.getElementById('agy-24h-quick').textContent = `24h: ${formatTokens(a24.processedTokens)} · ${formatUsd(a24.costUsd)}`;
   }
 

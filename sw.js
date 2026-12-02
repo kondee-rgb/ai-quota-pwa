@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ai-quota-pwa-v3';
+const CACHE_NAME = 'ai-quota-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
