@@ -33,7 +33,9 @@ function loadCachedData() {
   }
 }
 
-// Parse URL #hash for 1-tap iPhone setup (never sent to server)
+// Parse URL #hash for 1-tap iPhone setup (never sent to server).
+// IMPORTANT for iOS: keep #hash in Safari so "Add to Home Screen" bookmarks it;
+// only strip #hash once launched as a standalone Home Screen app!
 (function parseHashSetup() {
   if (!location.hash || location.hash.length < 2) return;
   const params = new URLSearchParams(location.hash.slice(1));
@@ -42,7 +44,9 @@ function loadCachedData() {
   const ntfy = params.get('ntfy');
   if (gistId && token) {
     saveConfig({ gistId, token, ntfy: ntfy || config.ntfy || '' });
-    history.replaceState(null, '', location.pathname + location.search);
+    if (window.navigator.standalone === true) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
   }
 })();
 
@@ -218,11 +222,17 @@ async function fetchStatus() {
     const raw = gist.files?.['ai-quota-status.json']?.content;
     if (raw) {
       const parsed = JSON.parse(raw);
-      localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(parsed));
-      render(parsed);
+      if (parsed && parsed.claude) {
+        localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(parsed));
+        render(parsed);
+      } else {
+        document.getElementById('sync-pill').textContent = 'Waiting PC Sync...';
+      }
+    } else {
+      document.getElementById('sync-pill').textContent = 'No Gist Data';
     }
-  } catch {
-    document.getElementById('sync-pill').textContent = 'Sync Error';
+  } catch (err) {
+    document.getElementById('sync-pill').textContent = err?.message ? `Err: ${err.message}` : 'Sync Error';
   } finally {
     btnRefresh.classList.remove('spinning');
   }

@@ -1,10 +1,11 @@
-const CACHE_NAME = 'ai-quota-pwa-v1';
+const CACHE_NAME = 'ai-quota-pwa-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
+  './assets/app-icon.png',
   './assets/antigravity-logo.png',
   './assets/gemini-logo.png',
 ];
