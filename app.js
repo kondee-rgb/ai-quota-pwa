@@ -221,7 +221,7 @@ async function fetchStatus() {
     const gist = await res.json();
     const raw = gist.files?.['ai-quota-status.json']?.content;
     if (raw) {
-      const parsed = JSON.parse(raw);
+      const parsed = JSON.parse(raw.replace(/^\uFEFF/, ''));
       if (parsed && parsed.claude) {
         localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(parsed));
         render(parsed);
